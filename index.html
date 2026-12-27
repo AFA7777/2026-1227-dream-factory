@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aifan の夢工廠｜1分鐘療癒小遊戲</title>
+<meta name="description" content="一間像素風的復古電玩店：走到機台前，點螢幕就能玩 1 分鐘療癒小遊戲。">
+<meta property="og:title" content="Aifan の夢工廠">
+<meta property="og:description" content="1分鐘療癒小遊戲">
+<meta property="og:image" content="https://afa7777.github.io/2026-1227-dream-factory/covers/tabby.webp">
+<meta name="theme-color" content="#143c42">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="夢工廠">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/cubic11.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Cubic11;src:url(fonts/cubic11.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--bg:#143c42;--ink:#2a1a26;--cream:#fff4d8;--red:#d8432f;--yellow:#ffd84a;--px:4px;
+ --font:Cubic11,"PingFang TC","Noto Sans TC",monospace}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+body{position:fixed;inset:0;color:var(--cream);font:16px/1.5 var(--font);-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button,a,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+#view{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:none;outline:none;opacity:0;transition:opacity .3s}
+.ready #view{opacity:1}
+.zoom #view{transition:transform .43s cubic-bezier(.6,0,.3,1)}
+.brand{position:absolute;left:28px;bottom:24px;pointer-events:none;transition:opacity .2s}
+h1{margin:0;font-size:48px;line-height:1.1;font-weight:400;text-shadow:3px 3px 0 #0b262b}
+.brand p{margin:6px 0 0;font-size:24px;line-height:1.2;color:var(--yellow);text-shadow:2px 2px 0 #0b262b}
+.hud{position:absolute;right:20px;top:20px;display:flex;gap:16px}
+.zoom .brand,.zoom .hud,.zoom #touch,.zoom #hint{opacity:0;pointer-events:none}
+/* 像素按鈕：四角缺一格 */
+.pb{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:8px 16px;border:0;border-radius:0;background:var(--cream);color:var(--ink);font-size:24px;line-height:1;text-decoration:none;cursor:pointer;touch-action:manipulation;
+ box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink),inset 0 -4px 0 rgba(42,26,38,.22)}
+.pb:active{transform:translateY(3px);box-shadow:0 -4px 0 var(--ink),0 4px 0 var(--ink),-4px 0 0 var(--ink),4px 0 0 var(--ink)}
+.pb.red{background:var(--red);color:#fff}.pb.yel{background:var(--yellow)}
+@media(hover:hover){.pb:hover{filter:brightness(1.08)}}
+#mute{width:44px;padding:0}#mute svg{width:24px;height:24px}#mute.off .w{display:none}#mute:not(.off) .x{display:none}
+#tip{position:absolute;left:0;top:0;z-index:2;font-size:24px;white-space:nowrap}
+#tip::after{content:"";position:absolute;left:50%;top:100%;margin-left:-4px;width:8px;height:12px;background:var(--ink)}
+#hint{position:absolute;right:20px;bottom:28px;width:max-content;max-width:calc(100% - 40px);padding:10px 16px;background:#0b262b;color:var(--cream);font-size:24px;text-align:center;pointer-events:none}
+#touch{display:none}
+@media(pointer:coarse){
+ #touch{display:block}
+ #stick{position:absolute;left:24px;bottom:28px;width:116px;height:116px;border-radius:50%;background:rgba(11,38,43,.72);box-shadow:0 0 0 4px rgba(255,244,216,.5);touch-action:none}
+ #stick i{position:absolute;left:32px;top:32px;width:52px;height:52px;border-radius:50%;background:var(--red);box-shadow:inset 0 -6px 0 rgba(42,26,38,.35),inset 8px 8px 0 -2px rgba(255,255,255,.25)}
+ #act{position:absolute;right:28px;bottom:44px;width:84px;height:84px;border:0;border-radius:50%;background:var(--yellow);color:var(--ink);font-size:36px;box-shadow:inset 0 -8px 0 rgba(42,26,38,.25),0 0 0 4px var(--ink)}
+ #act:disabled{background:#5c7f80;color:#16393e}
+ #hint{bottom:168px}
+}
+#list{position:absolute;left:24px;top:120px;display:grid;gap:8px;justify-items:start}
+#list button{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#list button:focus-visible{position:static;width:auto;height:auto;clip-path:none;padding:10px 14px;min-height:44px;border:0;background:var(--cream);color:var(--ink)}
+/* 機台特寫 */
+#cab{position:absolute;inset:0;z-index:5;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--body);opacity:0;transition:opacity .15s;
+ box-shadow:inset 10px 0 0 #f6e7c4,inset -10px 0 0 #f6e7c4}
+#cab.on{opacity:1}
+.marq{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;margin:0 10px;padding:12px 18px;background:var(--yellow);color:var(--ink);box-shadow:0 6px 0 var(--ink)}
+.marq h2{margin:0;font-size:36px;line-height:1.1;font-weight:400;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mid{display:grid;place-items:center;min-height:0;margin:6px 10px 0;padding:22px;background:#17131c}
+#screen{position:relative;width:min(100%,calc((100vh - 268px)*16/9));width:min(100%,calc((100dvh - 268px)*16/9));aspect-ratio:16/9;background:#000;box-shadow:0 0 0 6px #37313f,0 0 0 12px #0b0910}
+#shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;opacity:0}
+.playing #screen iframe{opacity:1}
+.playing #msg,.playing #go{display:none!important}
+#msg{position:absolute;left:0;right:0;bottom:0;padding:10px;background:rgba(11,9,16,.82);color:var(--cream);font-size:24px;text-align:center}
+#msg:empty{display:none}
+.deck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:28px;margin:0 10px;padding:18px 34px 22px;background:#2c2736;box-shadow:inset 0 6px 0 #4a4458}
+.joy{position:relative;width:64px;height:84px}
+.joy::before{content:"";position:absolute;left:8px;bottom:0;width:48px;height:16px;border-radius:50%;background:#17131c}
+.joy::after{content:"";position:absolute;left:28px;bottom:8px;width:8px;height:42px;background:#c9c6d2}
+.joy i{position:absolute;left:14px;top:4px;width:36px;height:36px;z-index:1;border-radius:50%;background:var(--red);box-shadow:inset 0 -5px 0 rgba(0,0,0,.28)}
+.info{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 22px;text-align:center}
+.info p{margin:0;font-size:24px;color:var(--cream)}.info p:empty{display:none}
+.btns{display:flex;gap:14px}.btns i{width:38px;height:38px;border-radius:50%;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 0 0 4px #17131c}
+.end{display:flex;gap:14px}
+@media(max-width:700px){
+ .brand{inset:0 0 auto;padding:16px 16px 14px;background:var(--bg);box-shadow:0 4px 0 #0b262b}h1{font-size:32px}.brand p{font-size:16px;margin-top:4px}.hud{right:16px;top:20px;gap:14px}
+ #add{width:44px;padding:0}#add span{display:none}#hint{left:50%;right:auto;transform:translateX(-50%);font-size:16px}#tip{font-size:24px}
+ .marq{padding:8px 10px;gap:10px}.marq h2{font-size:24px}.marq .pb{font-size:16px;padding:6px 10px}
+ .mid{padding:18px 14px}.deck{padding:16px 12px 24px;gap:12px}.btns i:nth-child(n+3){display:none}.btns i{width:32px;height:32px}
+ #cab{box-shadow:none}.marq,.mid,.deck{margin-inline:0}
+ /* 直式手機：開玩後讓遊戲佔滿 */
+ #cab.playing .mid{padding:0}#cab.playing #screen{width:100%;height:100%;aspect-ratio:auto;box-shadow:none}#cab.playing .deck{display:none}
+}
+@media(max-height:520px){
+ .brand{clip-path:inset(50%)}#hint{right:auto;left:50%;transform:translateX(-50%);bottom:16px;font-size:16px}
+ .marq{padding:6px 14px}.marq h2{font-size:24px}.marq .pb{font-size:24px;padding:4px 12px;min-height:40px}
+ .mid{padding:12px}#screen{width:min(100%,calc((100vh - 170px)*16/9));width:min(100%,calc((100dvh - 170px)*16/9))}
+ .deck{padding:8px 20px 10px}.joy,.btns{display:none}.deck{grid-template-columns:minmax(0,1fr)}
+ #cab.playing .mid{padding:0}#cab.playing #screen{width:100%;height:100%;aspect-ratio:auto;box-shadow:none}#cab.playing .deck{display:none}
+}
+dialog{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:24px;border:0;background:var(--cream);color:var(--ink);box-shadow:0 0 0 4px var(--ink),0 0 0 10px var(--red),0 0 0 14px var(--ink)}
+dialog::backdrop{background:rgba(11,38,43,.78)}
+dialog h2{margin:0 0 4px;font-size:36px;line-height:1.15;font-weight:400}
+dialog p{margin:0 0 16px;font:16px/1.55 "PingFang TC","Noto Sans TC",system-ui,sans-serif}
+label{display:block;margin:0 0 6px;font-size:24px}
+input{display:block;width:100%;min-height:48px;margin:0 0 16px;padding:10px 12px;border:4px solid var(--ink);border-radius:0;background:#fff;font:16px/1.4 "PingFang TC","Noto Sans TC",system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+input[type=file]{padding:8px;font-size:16px}
+#prev{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin:0 0 16px;border:4px solid var(--ink)}
+#err{min-height:24px;margin:0 0 10px;color:#a8281a}
+.row{display:flex;gap:20px;justify-content:flex-end;padding:4px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" role="img" aria-label="像素風電玩店。用方向鍵或點地板走路，走到機台前按 Enter 進入遊戲。"></canvas>
+<header class="brand"><h1>Aifan の夢工廠</h1><p>1分鐘療癒小遊戲</p></header>
+<div id="list"></div>
+<div class="hud">
+  <button class="pb" id="mute" type="button"><svg viewBox="0 0 12 12" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/><path class="w" d="M7 4h1v4H7zM9 2h1v8H9z"/><path class="x" d="M7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z"/></svg></button>
+  <button class="pb yel" id="add" type="button" aria-label="加機台">＋<span>加機台</span></button>
+</div>
+<button class="pb yel" id="tip" type="button" hidden></button>
+<div id="hint">點地板走路，走到機台前點螢幕</div>
+<div id="touch"><div id="stick" aria-hidden="true"><i></i></div><button id="act" type="button" disabled>玩</button></div>
+
+<section id="cab" aria-label="遊戲機台" hidden>
+  <div class="marq"><button class="pb" id="exit" type="button">離開</button><h2 id="cname"></h2><div class="end"><button class="pb red" id="del" type="button" hidden></button><a class="pb" id="ext" target="_blank" rel="noopener noreferrer">新分頁</a></div></div>
+  <div class="mid"><div id="screen"><img id="shot" alt=""><div id="msg" role="status"></div></div></div>
+  <div class="deck"><div class="joy" aria-hidden="true"><i></i></div>
+    <div class="info"><p id="cdesc"></p><a class="pb red" id="go" target="_blank" rel="noopener noreferrer">開始遊戲</a></div>
+    <div class="btns" aria-hidden="true"><i style="background:#ffd23f"></i><i style="background:#4fd6a5"></i><i style="background:#5ab6ff"></i></div></div>
+</section>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <form id="form" novalidate>
+    <h2 id="dt">加一台新機台</h2>
+    <p>機台會存在這台裝置的瀏覽器裡，其他人看不到。</p>
+    <label for="fname">遊戲名稱（5 字內）</label><input id="fname" maxlength="20" autocomplete="off">
+    <label for="furl">遊戲網址</label><input id="furl" type="url" inputmode="url" placeholder="https://" autocomplete="off" autocapitalize="none">
+    <label for="fimg">封面圖（橫式）</label><input id="fimg" type="file" accept="image/*">
+    <img id="prev" alt="封面預覽" hidden>
+    <p id="err" role="alert"></p>
+    <div class="row"><button class="pb" id="cancel" type="button">取消</button><button class="pb red" type="submit">放進店裡</button></div>
+  </form>
+</dialog>
+<script src="games.js"></script>
+<script src="arcade.js"></script>
+</body>
+</html>
